@@ -1103,6 +1103,7 @@ table.vtable td.num { white-space: nowrap; }
       CAMPOS.forEach(function (k) { o[k] = $(k).value; });
       if (!manual.dolar) delete o.dolar;
       if (!manual.valorvip) delete o.valorvip;
+      o.manual = { dolar: manual.dolar, valorvip: manual.valorvip };
       localStorage.setItem(STORE_KEY, JSON.stringify(o));
     } catch (e) {}
   }
@@ -1110,9 +1111,15 @@ table.vtable td.num { white-space: nowrap; }
     try {
       var o = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
       if (!o) return;
-      CAMPOS.forEach(function (k) { if (o[k] != null) $(k).value = o[k]; });
-      if (o.dolar != null) manual.dolar = true;
-      if (o.valorvip != null) manual.valorvip = true;
+      // Versões antigas gravavam o dólar e a sala VIP sempre; só valem se a pessoa digitou (o.manual)
+      var m = o.manual || {};
+      CAMPOS.forEach(function (k) {
+        if (o[k] == null) return;
+        if ((k === "dolar" || k === "valorvip") && !m[k]) return;
+        $(k).value = o[k];
+      });
+      manual.dolar = !!m.dolar && o.dolar != null;
+      manual.valorvip = !!m.valorvip && o.valorvip != null;
       aplicarFiltros(o);
       $("integral").checked = o.integral !== false;
       setMais(!!o.maisAberto || maisAtivos() > 0);
